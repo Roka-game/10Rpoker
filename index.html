@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ギャンブラーの 10R POKER - Rosier La Mer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Mochiyuan+One&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --pink: #B80000; --bg-bottom: #438A56; 
+            --font-main: 'Kiwi Maru', serif; --font-accent: 'Mochiyuan One', sans-serif;
+            --purple: #bf40ff; --gold: #FFD700;
+        }
+        body { margin: 0; background-color: #333; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: var(--font-main); color: #ffffff; overflow: hidden; }
+        
+        #game-container { width: 360px; height: 640px; position: relative; overflow: hidden; border: 4px solid #000; box-shadow: 0 0 20px rgba(0,0,0,0.8); background: radial-gradient(circle at center, #800000 0%, #330000 100%); }
+        
+        .scene { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: none; flex-direction: column; align-items: center; }
+        .active { display: flex; }
+        
+        .ui-pink { font-family: var(--font-accent); color: #ffffff; font-weight: bold; text-shadow: 2px 2px 3px rgba(0,0,0,0.9); text-align: center; }
+        .ui-gold { color: var(--gold) !important; text-shadow: 2px 2px 4px rgba(0,0,0,0.9); }
+
+        .btn { font-family: var(--font-accent); background: #ffffff; border: 3px solid #000; color: var(--pink); padding: 6px 14px; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 #000; transition: transform 0.1s; z-index: 100; }
+        .btn:active { transform: translateY(2px); box-shadow: none; }
+        .btn-small { padding: 4px 10px; font-size: 11px; color: #555; }
+        
+        /* タイトル画面の構成要素 */
+        .simple-rules {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px;
+            margin: 0 25px 0px 25px; /* 下マージンを0に */
+            font-size: 11px;
+            line-height: 1.5;
+            color: #eee;
+            text-align: left;
+        }
+        .simple-rules b { color: var(--gold); }
+
+        /* --- 修正：タイトル用メインビジュアルの余白調整 --- */
+        .title-visual {
+            width: 300px;
+            height: 200px;
+            margin-top: 60px;    /* 遊び方との間を大幅に広げる */
+            margin-bottom: 25px; /* ボタンとの間 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .title-visual img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        /* ※ 固定 ※ */
+        #char-area { position: absolute; top: 55px; left: -15px; width: 300px; height: 300px; background-image: url('img/enemy_normal.png'); background-size: contain; background-repeat: no-repeat; background-position: center bottom; z-index: 1; transition: background-image 0.2s; }
+        #speech-bubble { width: 125px; height: 85px; background: #ffffff; border: 3px solid #000; border-radius: 15px; position: absolute; top: 11%; right: 10px; display: flex; align-items: center; justify-content: center; padding: 8px; font-size: 12px; box-sizing: border-box; z-index: 2; color: #330000; line-height: 1.2; font-weight: bold; text-align: center; }
+        .play-content { margin-top: auto; width: 100%; height: 50%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 5px; background-color: var(--bg-bottom); border-top: 5px solid #fff; box-sizing: border-box; z-index: 3; position: relative; }
+        .card-row { display: flex; gap: 4px; margin: 2px 0; height: 105px; align-items: flex-end; }
+        .card { width: 56px; height: 88px; background: #fff; border: 2px solid #000; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; padding: 3px; box-sizing: border-box; cursor: pointer; transition: all 0.2s; color: #000; position: relative; }
+        .card-num { font-size: 14px; font-weight: bold; text-align: left; line-height: 1; }
+        .card-visual { flex-grow: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .card-visual img { width: 100%; height: 100%; object-fit: contain; }
+        .card-footer { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; }
+        .card-name { font-size: 7px; max-width: 36px; word-break: break-all; line-height: 1; font-weight: bold; }
+        .card-suit { font-size: 12px; }
+        .suit-red { color: #d40000; }
+        .suit-purple { color: var(--purple) !important; }
+        .selected { border-color: var(--pink); transform: translateY(-8px); box-shadow: 0 0 10px var(--pink); }
+        .hand-highlight { transform: translateY(-8px); } 
+        .char-highlight { box-shadow: 0 0 12px #FFD700; border-color: #FFD700; z-index: 5; } 
+        .judgement-text { font-family: var(--font-accent); font-size: 10px; height: 30px; margin: 1px 0; display: flex; align-items: center; justify-content: center; width: 95%; text-align: center; }
+        #action-btn-container { position: absolute; bottom: 8px; right: 8px; z-index: 110; }
+        #info-btn-container { position: absolute; bottom: 8px; left: 8px; z-index: 110; }
+        #rules-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 9000; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        #rules-image { width: 100%; height: auto; display: block; }
+        .close-rules { position: absolute; top: 15px; right: 15px; z-index: 10000; background: #ffffff; color: #000000; border: 4px solid #000000; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 26px; cursor: pointer; box-shadow: 0 0 10px rgba(0,0,0,0.8); }
+        .money-diff { position: absolute; font-size: 28px; font-weight: bold; font-family: var(--font-accent); z-index: 20; opacity: 0; pointer-events: none; text-shadow: 2px 2px 2px #000; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="rules-modal">
+        <div class="close-rules" onclick="toggleRules(false)">✕</div>
+        <img id="rules-image" src="img/rules.png">
+    </div>
+
+    <div id="title-scene" class="scene active">
+        <h1 class="ui-pink" style="font-size: 34px; margin-top: 10%; margin-bottom: 10px;">ギャンブラーの<br>10R POKER</h1>
+        
+        <div class="simple-rules">
+            ・5枚のカードで役を作り、強い方が勝利！<br>
+            ・<b>1回だけ</b>、カードを交換できます。<br>
+            ・キャラの揃い方で<b>「ボーナス」</b>発生！
+        </div>
+
+        <div class="title-visual">
+            <img src="img/title_main.png" alt="Main Visual" onerror="this.style.display='none'">
+        </div>
+
+        <div style="margin-top: auto; margin-bottom: 15%; display: flex; flex-direction: column; gap: 10px;">
+            <button class="btn" style="font-size: 22px; padding: 12px 28px;" onclick="changeScene('game-scene'); startGame();">勝負する</button>
+            <button class="btn btn-small" onclick="toggleRules(true)">遊び方・役一覧</button>
+        </div>
+    </div>
+    
+    <div id="game-scene" class="scene">
+        <div id="round-ui" class="ui-pink ui-gold" style="position:absolute; top:12px; left:12px; z-index: 5; font-size: 14px;">ROUND 1/10</div>
+        <div id="cash-ui" class="ui-pink ui-gold" style="position:absolute; top:12px; right:12px; z-index: 5; font-size: 18px;">$1,000</div>
+        <div id="char-area"></div>
+        <div id="speech-bubble">準備はいいか？</div>
+        <div id="diff-display" class="money-diff"></div>
+        <div class="play-content">
+            <div id="opp-judgement" class="ui-pink judgement-text"></div>
+            <div id="opp-hand" class="card-row"></div>
+            <div id="player-hand" class="card-row"></div>
+            <div id="player-judgement" class="ui-pink judgement-text"></div>
+        </div>
+        <div id="info-btn-container"><button class="btn btn-small" onclick="toggleRules(true)">役一覧</button></div>
+        <div id="action-btn-container"><button id="action-btn" class="btn">交換</button></div>
+    </div>
+
+    <div id="result-scene" class="scene">
+        <h2 id="res-title" class="ui-pink" style="font-size:30px; margin-top:8%;">RESULT</h2>
+        <div id="final-visual-area" style="width: 220px; height: 220px; margin: 5px 0;"><img id="final-char-img" src="" style="width:100%; height:100%; object-fit:contain;"></div>
+        <div id="final-char-msg" class="ui-pink" style="margin: 5px 20px; font-size: 15px; height: 50px; white-space: pre-wrap;"></div>
+        <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+            <div style="text-align: center;"><p style="font-size: 11px; margin: 0;">YOU</p><div id="final-cash" class="ui-pink ui-gold" style="font-size:28px;">$0</div></div>
+            <div style="text-align: center;"><p style="font-size: 11px; margin: 0;">ENEMY</p><div id="final-opp-cash" class="ui-pink" style="font-size:28px; color: #ccc;">$0</div></div>
+        </div>
+        <button class="btn" style="margin-top: auto; margin-bottom: 12%; font-size: 18px;" onclick="location.reload()">船を降りる</button>
+    </div>
+</div>
+
+<script>
+    const GUESTS = ["ジュール","レスター","アイリス","クレア","スペンサー","セーラ","オリーヴ","ヒース","キャミィ","ジョーダン","コレット","ライナス","ジャスパー"];
+    const CREWS = ["ロドリック","セス","エルザ","ベティ","ローガン","ソフィー"];
+    const STOWAWAYS = ["ラスティ","ニール"];
+    const SUITS = [{ mark: '♣', name: 'club', color: 'black' }, { mark: '♠', name: 'spade', color: 'black' }, { mark: '♥', name: 'heart', color: 'red' }, { mark: '♦', name: 'diamond', color: 'red' }];
+    const charIdMap = { "ジュール": "guest_jules", "レスター": "guest_lester", "アイリス": "guest_iris", "クレア": "guest_claire", "スペンサー": "guest_spencer", "セーラ": "guest_sarah", "オリーヴ": "guest_olive", "ヒース": "guest_heath", "キャミィ": "guest_cammy", "ジョーダン": "guest_jordan", "コレット": "guest_colette", "ライナス": "guest_linus", "ジャスパー": "guest_jasper", "ロドリック": "crew_roderick", "セス": "crew_seth", "エルザ": "crew_elsa", "ベティ": "crew_betty", "ローガン": "crew_logan", "ソフィー": "crew_sophie", "ラスティ": "stowaway_rusty", "ニール": "stowaway_neil" };
+    let round = 1, cash = 1000, oppCash = 1000, playerHand = [], oppHand = [], exchanged = false, deck = [];
+    function setFace(face) { document.getElementById('char-area').style.backgroundImage = `url('img/enemy_${face}.png')`; }
+    function drawCard() { if (deck.length === 0) resetDeck(); return deck.pop(); }
+    function changeScene(id) { document.querySelectorAll('.scene').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function toggleRules(show) { const modal = document.getElementById('rules-modal'); modal.style.display = show ? 'block' : 'none'; if(!show) modal.scrollTop = 0; }
+    function getCharName(suitIndex, num) { if (suitIndex < 2) return GUESTS[num - 1]; if (num <= 6) return CREWS[num - 1]; if (num <= 12) return CREWS[num - 7]; return STOWAWAYS[suitIndex - 2]; }
+    function resetDeck() { deck = []; for (let sIdx = 0; sIdx < 4; sIdx++) { for (let num = 1; num <= 13; num++) { const name = getCharName(sIdx, num); deck.push({ suit: SUITS[sIdx], num, name, isStowaway: STOWAWAYS.includes(name), isCrew: CREWS.includes(name), sel: false, inHand: false, inChar: false }); } } for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } }
+    function startGame() { round = 1; cash = 1000; oppCash = 1000; resetDeck(); startRound(); }
+    function startRound() { exchanged = false; resetDeck(); setFace('normal'); document.getElementById('speech-bubble').innerHTML = "さ、楽しい<br>勝負の時間だぜ"; document.getElementById('opp-judgement').innerText = ""; document.getElementById('player-judgement').innerText = ""; const btn = document.getElementById('action-btn'); btn.innerText = "交換"; btn.onclick = exchangeCards; playerHand = Array(5).fill().map(drawCard); oppHand = Array(5).fill().map(drawCard); render(); }
+    function render() { document.getElementById('round-ui').innerText = `ROUND ${round}/10`; document.getElementById('cash-ui').innerText = `$${cash.toLocaleString()}`; const renderRow = (hand, areaId, isOpp) => { const area = document.getElementById(areaId); area.innerHTML = ''; hand.forEach((c) => { const div = document.createElement('div'); const colorClass = c.isStowaway ? 'suit-purple' : (c.suit.color === 'red' ? 'suit-red' : ''); let extraClass = (!isOpp && c.sel) ? 'selected' : ''; if (exchanged && c.inHand) extraClass += ' hand-highlight'; if (exchanged && c.inChar) extraClass += ' char-highlight'; div.className = `card ${extraClass}`; const disp = c.num===1?'A':c.num===11?'J':c.num===12?'Q':c.num===13?'K':c.num; if (isOpp && !exchanged) { div.style.background = '#2c3e50'; div.innerHTML = ''; } else { div.style.background = '#fff'; let fileName = charIdMap[c.name]; if (c.isCrew) fileName += (c.num > 6) ? "_2" : "_1"; div.innerHTML = `<div class="card-num ${colorClass}">${disp}</div><div class="card-visual"><img src="img/${fileName}.png" onerror="this.style.display='none'"></div><div class="card-footer"><div class="card-name ${colorClass}">${c.name}</div><div class="card-suit ${colorClass}">${c.suit.mark}</div></div>`; } if (!isOpp && !exchanged) div.onclick = () => { c.sel = !c.sel; render(); }; area.appendChild(div); }); }; renderRow(playerHand, 'player-hand', false); renderRow(oppHand, 'opp-hand', true); }
+    function exchangeCards() { playerHand = playerHand.map(c => c.sel ? drawCard() : c); let keepIndices = []; const oRes = getHandRank(oppHand); if (oRes.score > 0) oppHand.forEach((c, idx) => { if (oRes.involvedNums.includes(c.num)) keepIndices.push(idx); }); oppHand = oppHand.map((c, idx) => keepIndices.includes(idx) ? c : drawCard()); exchanged = true; judge(); }
+    function getHandRank(hand) { const nums = hand.map(c => c.num).sort((a, b) => a - b); const suits = hand.map(c => c.suit.name); const isFlush = new Set(suits).size === 1; let isStraight = false; let involvedNums = []; const uniqueNums = [...new Set(nums)]; if (uniqueNums.length === 5) { if (uniqueNums[4] - uniqueNums[0] === 4) { isStraight = true; involvedNums = [...uniqueNums]; } else if (uniqueNums[0] === 1 && uniqueNums[1] === 10 && uniqueNums[4] === 13) { isStraight = true; involvedNums = [1, 10, 11, 12, 13]; } } if (isFlush && isStraight && nums.includes(1) && nums.includes(13)) return { name: "ROYAL STR. FLUSH", score: 800, involvedNums: [1,10,11,12,13] }; if (isFlush && isStraight) return { name: "STRAIGHT FLUSH", score: 500, involvedNums }; const counts = {}; hand.forEach(c => counts[c.num] = (counts[c.num] || 0) + 1); const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0] - a[0]); const vals = sorted.map(e => e[1]); if (vals[0] === 4) return { name: "FOUR OF A KIND", score: 80, involvedNums: [Number(sorted[0][0])] }; if (vals[0] === 3 && vals[1] === 2) return { name: "FULL HOUSE", score: 70, involvedNums: [Number(sorted[0][0]), Number(sorted[1][0])] }; if (isFlush) return { name: "FLUSH", score: 60, involvedNums: nums }; if (isStraight) return { name: "STRAIGHT", score: 50, involvedNums }; if (vals[0] === 3) return { name: "THREE OF A KIND", score: 40, involvedNums: [Number(sorted[0][0])] }; if (vals[0] === 2 && vals[1] === 2) return { name: "TWO PAIR", score: 30, involvedNums: [Number(sorted[0][0]), Number(sorted[1][0])] }; if (vals[0] === 2) return { name: "ONE PAIR", score: 10, involvedNums: [Number(sorted[0][0])] }; return { name: "NO PAIR", score: 0, involvedNums: [] }; }
+    function getBonusRank(hand) { const names = hand.map(c => c.name); let totalBonus = 0; let bonusNames = []; let bonusTitle = ""; const check = (reqs, title, score) => { if (reqs.every(r => names.includes(r))) { totalBonus += score; bonusNames.push(...reqs); bonusTitle = title; return true; } return false; }; check(["クレア", "セーラ"], "富豪の娘", 300); check(["ラスティ", "ニール"], "密航者", 300); check(["レスター", "ヒース"], "クロニクルプレス", 300); check(["コレット", "ジョーダン"], "大切な友人", 300); check(["ライナス", "オリーヴ", "スペンサー"], "ヴォーテサーカス団", 450); if (names.includes("ジュール")) { if (names.includes("アイリス")) { totalBonus += 300; bonusNames.push("ジュール", "アイリス"); bonusTitle = "新婚夫婦"; } else if (names.includes("キャミィ")) { totalBonus += 300; bonusNames.push("ジュール", "キャミィ"); bonusTitle = "新婚夫婦"; } } const crewList = ["ロドリック","セス","エルザ","ベティ","ローガン","ソフィー"]; const uniqueCrews = [...new Set(names.filter(n => crewList.includes(n)))]; if (uniqueCrews.length >= 5) { totalBonus += 850; bonusNames.push(...uniqueCrews); bonusTitle = "Rosier La Mer"; } return { name: bonusTitle, score: totalBonus, involvedNames: bonusNames }; }
+    function judge() { const pRes = getHandRank(playerHand); const oRes = getHandRank(oppHand); const pBonus = getBonusRank(playerHand); const oBonus = getBonusRank(oppHand); playerHand.forEach(c => { if (pRes.involvedNums.includes(c.num)) c.inHand = true; if (pBonus.involvedNames.includes(c.name)) c.inChar = true; }); oppHand.forEach(c => { if (oRes.involvedNums.includes(c.num)) c.inHand = true; if (oBonus.involvedNames.includes(c.name)) c.inChar = true; }); render(); const pStr = pRes.score + (pBonus.score > 0 ? 8 : 0); const oStr = oRes.score + (oBonus.score > 0 ? 8 : 0); let diff = 0; let msg = ""; if (pStr > oStr) { const winAmount = 200 + (pStr - oStr) + pBonus.score; diff = winAmount; cash += diff; oppCash -= diff; setFace('lose'); msg = pBonus.score > 0 ? `${pBonus.name}か…<br>$${pBonus.score}もやるよ。` : "チッ、負けちまったな。"; } else if (oStr > pStr) { const lossAmount = 200 + (oStr - pStr) + oBonus.score; diff = -lossAmount; cash += diff; oppCash -= diff; setFace('win'); msg = oBonus.score > 0 ? `${oBonus.name}だ。<br>ありがたく頂くぜ！` : "悪ぃな、貰っちまうぜ。"; } else { diff = -100; cash -= 100; oppCash -= 100; setFace('normal'); msg = `引き分けか。<br>ま、場代は払えよ〜`; } showMoneyDiff(diff, diff > 0); document.getElementById('speech-bubble').innerHTML = msg; document.getElementById('player-judgement').innerHTML = pRes.name + (pBonus.name ? `<br>(${pBonus.name} +Tip)` : ""); document.getElementById('opp-judgement').innerHTML = oRes.name + (oBonus.name ? `<br>(${oBonus.name} +Tip)` : ""); const btn = document.getElementById('action-btn'); if (cash <= 0) { cash = 0; render(); setTimeout(() => showFinal("BANKRUPT"), 1000); } else { btn.innerText = (round < 10) ? "次へ" : "結果発表"; btn.onclick = () => { if(round < 10){ round++; startRound(); } else { showFinal("FINISHED"); } }; } }
+    function showMoneyDiff(val, plus) { const el = document.getElementById('diff-display'); el.innerText = (val >= 0 ? "+" : "") + val; el.style.color = plus ? "#00ff00" : "#ff4444"; el.style.left = "50%"; el.style.top = "40%"; el.style.opacity = 1; let pos = 40; const anim = setInterval(() => { pos -= 1; el.style.top = pos + "%"; el.style.opacity -= 0.05; if(el.style.opacity <= 0) clearInterval(anim); }, 50); }
+    function showFinal(type) { changeScene('result-scene'); document.getElementById('final-cash').innerText = `$${cash.toLocaleString()}`; document.getElementById('final-opp-cash').innerText = `$${oppCash.toLocaleString()}`; const msg = document.getElementById('final-char-msg'); const title = document.getElementById('res-title'); const finalImg = document.getElementById('final-char-img'); if (cash > oppCash) { title.innerText = "YOU WIN!!"; title.style.color = "#FFD700"; finalImg.src = "img/enemy_finish.png"; msg.innerText = (oppCash < 0) ? `圧倒的勝利！\n相手に$${Math.abs(oppCash)}の借用書を書かせたぞ。` : "オメーの勝ちだ。\nいい夢見させてもらったぜ。"; } else if (cash < oppCash) { title.innerText = "YOU LOSE..."; title.style.color = "#ff4444"; finalImg.src = "img/enemy_bankrupt.png"; msg.innerText = (cash <= 0) ? "あ？すっからかんじゃねぇか。\n船降りて出直してきな。" : "へへ、俺の勝ちだな。\nあばよ！"; } else { title.innerText = "DRAW"; title.style.color = "#ffffff"; finalImg.src = "img/enemy_normal.png"; msg.innerText = "痛み分けってやつだな。"; } }
+</script>
+</body>
+</html>
